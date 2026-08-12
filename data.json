@@ -3,7 +3,7 @@
   "users": [
     {
       "id": 1,
-      "username": "PT@VINDI",
+      "username": "Pratyush",
       "passwordHash": "$2a$10$zHn5NMP1fDI.N6VW7NjUKOnQ5Q1cRFqT7R/V7gTB33Id2PryrLSMy",
       "role": "admin",
       "hostelId": null
