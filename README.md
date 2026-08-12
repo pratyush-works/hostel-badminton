@@ -4,74 +4,106 @@ A working prototype: hostel reps sign in, submit their players, and see
 everyone else's team, schedule, and points table. Management signs in
 separately and can create/edit hostels, players, matches, and results.
 
-## Stack (and why)
+## Stack
 
-- **Node.js + Express** — routing and server rendering, minimal setup.
-- **EJS** — server-rendered HTML, so there's no separate frontend build step.
-- **express-session + bcryptjs** — simple cookie-based login, passwords hashed.
-- **A JSON file (`data.json`) as the database** — via `db.js`. No native
-  modules, no DB server to install. It reads/writes one file with `fs`. This
-  is the right amount of infrastructure for a tournament run by a few
-  people, but it's the first thing to swap out if this grows (see below).
+- **Node.js + Express** — routing and server rendering.
+- **EJS** — server-rendered HTML, no separate frontend build step.
+- **express-session + bcryptjs** — cookie-based login, hashed passwords.
+- **Postgres (via Supabase's free tier) as the database** — see `db.js`.
+  Your whole app's data is stored as one JSON blob in a single Postgres
+  table, so it's simple to reason about but actually persists — unlike a
+  local file, it survives restarts, redeploys, and free-tier spin-downs.
 
-## Run it
+## Set up your free database (Supabase)
+
+1. Go to **supabase.com** → sign up → **New project**. Pick any name and
+   a database password (save that password somewhere).
+2. Once it's created, go to **Project Settings → Database → Connection
+   string**. Choose the **"Transaction pooler"** option (port `6543`) —
+   it works reliably from hosts like Render. Copy the URI and replace
+   `[YOUR-PASSWORD]` in it with the password you set in step 1.
+   It looks like:
+   ```
+   postgresql://postgres.xxxxx:YOUR-PASSWORD@aws-0-region.pooler.supabase.com:6543/postgres
+   ```
+3. You'll set this as the `DATABASE_URL` environment variable — locally
+   and on Render (see below). The app creates its own table automatically
+   the first time it runs, so there's nothing to set up in Supabase's
+   table editor.
+
+## Run it locally
 
 ```
 cd hostel-badminton
 npm install
-npm start
+```
+
+Create a file named `.env` is not auto-loaded by this app (kept dependency-free),
+so instead set the variable directly when starting, for example:
+
+**Mac/Linux:**
+```
+DATABASE_URL="postgresql://...your connection string..." ADMIN_CODE=BADMINTON2026 npm start
+```
+
+**Windows PowerShell:**
+```
+$env:DATABASE_URL="postgresql://...your connection string..."; $env:ADMIN_CODE="BADMINTON2026"; npm start
 ```
 
 Then open **http://localhost:3000**.
 
-On first run, `data.json` is created automatically (empty). There's no
-seeded admin account — you create one yourself:
+## Deploy on Render
 
-1. Go to **Sign up → Management**, and use the code `ADMIN2026`
-   (you can change this by setting the `ADMIN_CODE` environment variable
-   before starting the server, e.g. `ADMIN_CODE=mycode npm start`).
+1. Push this project to GitHub (if you haven't already).
+2. Render dashboard → your web service → **Environment** tab → add:
+   - `DATABASE_URL` = your Supabase connection string
+   - `ADMIN_CODE` = the code hostel management needs to sign up with
+3. Save — Render will redeploy automatically. Because data now lives in
+   Supabase, not on Render's disk, your data survives every redeploy and
+   every free-tier spin-down/wake-up from now on.
+
+## First-time usage
+
+There's no seeded admin account — you create one yourself:
+
+1. Go to **Sign up → Management**, using your `ADMIN_CODE`.
 2. Log in as management and add your hostels under the **Hostels** tab.
 3. Send hostel reps to `/signup` — they pick their hostel from the dropdown
    (or type a new one, which creates it on the fly).
-4. Reps add players from their dashboard. Everyone (reps and management)
-   can see every hostel's roster.
-5. Management schedules matches and, once a match is played, records the
-   score and winner. The points table (2 pts per win) updates automatically
-   for everyone.
+4. Reps add players from their dashboard. Everyone can see every hostel's
+   roster.
+5. Management schedules matches and records scores/winners once played.
+   The points table (2 pts per win) updates automatically for everyone.
 
-Two roles, two dashboards:
-- `/rep` — your own hostel's roster (add/remove players), read-only view
-  of all other hostels, the schedule, and the points table.
-- `/admin` — full control: hostels, every hostel's players, match
-  scheduling, results entry, and a list of registered accounts.
+## How long will my data last now?
 
-## What I'd extend first
+As long as you want, practically speaking:
+- Supabase's free Postgres doesn't expire on a fixed schedule, but it
+  **pauses after 7 days with zero API requests** — a real tournament with
+  reps checking in regularly won't hit that. If it ever does pause, your
+  data isn't deleted — you just click "Restore" in the Supabase dashboard.
+- Render's free web service still spins down after 15 minutes idle, but
+  that only affects the app being asleep for ~30-60s on the next visit —
+  it no longer touches your data at all, since the data isn't stored on
+  Render anymore.
 
-1. **Move off the JSON file to a real database** (SQLite via `better-sqlite3`,
-   or Postgres) once more than a handful of people use it at once — the
-   current setup reads/writes the whole file per request, which is simple
-   but won't scale past light concurrent use.
-2. **Rep signup approval / one-rep-per-hostel enforcement** — right now
-   anyone can sign up and claim to represent a hostel. For a real
-   tournament you'll want either an invite code per hostel or admin
-   approval before a rep account is active.
-3. **A bracket/fixture generator** — matches are currently entered one by
-   one by management. For a knockout or round-robin format, auto-generating
-   the fixture list from the hostel + player list would save a lot of
-   manual entry.
-4. **CSV export** of the roster and points table, for printing or sharing
-   outside the app.
-5. **Live updates** — right now the points table/schedule need a page
-   refresh. A websocket or simple polling refresh would make it feel live
-   during match day.
+## What I'd extend next
+
+1. **Rep signup approval / one-rep-per-hostel enforcement** — right now
+   anyone can sign up and claim to represent a hostel. Add an invite code
+   per hostel, or admin approval before a rep account is active.
+2. **A bracket/fixture generator** instead of management entering every
+   match by hand.
+3. **CSV export** of the roster and points table.
+4. **Live updates** to the schedule/points table without a page refresh.
 
 ## File structure
 
 ```
 hostel-badminton/
 ├── server.js         # all routes (auth, rep, admin)
-├── db.js             # JSON file storage helpers
-├── data.json          # created on first run — your data lives here
+├── db.js             # Postgres storage helpers
 ├── views/             # EJS templates
 │   ├── login.ejs
 │   ├── signup.ejs

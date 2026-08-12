@@ -7,9 +7,13 @@
         <div class="eyebrow">Your squad</div>
         <h1><%= myHostel ? myHostel.name : 'Your hostel' %></h1>
       </div>
+      <div class="pill"><%= myPlayers.length %> / <%= maxPlayers %> players</div>
     </div>
 
     <div class="card">
+      <% if (limitReached) { %>
+        <div class="error-box">Your hostel already has the maximum of <%= maxPlayers %> players. Remove one below before adding another.</div>
+      <% } %>
       <% if (myPlayers.length === 0) { %>
         <p class="empty-note">No players added yet. Add your first one below.</p>
       <% } else { %>
@@ -26,29 +30,33 @@
         </ul>
       <% } %>
 
-      <form class="inline-form" method="POST" action="/rep/players/add">
-        <div>
-          <label for="name">Player name</label>
-          <input type="text" id="name" name="name" required>
-        </div>
-        <div>
-          <label for="partner">Partner (if doubles)</label>
-          <input type="text" id="partner" name="partner">
-        </div>
-        <div>
-          <label for="category">Category</label>
-          <select id="category" name="category" required>
-            <option>Men's Singles</option>
-            <option>Women's Singles</option>
-            <option>Men's Doubles</option>
-            <option>Women's Doubles</option>
-            <option>Mixed Doubles</option>
-          </select>
-        </div>
-        <div style="flex: 0;">
-          <button type="submit">Add player</button>
-        </div>
-      </form>
+      <% if (myPlayers.length < maxPlayers) { %>
+        <form class="inline-form" method="POST" action="/rep/players/add">
+          <div>
+            <label for="name">Player name</label>
+            <input type="text" id="name" name="name" required>
+          </div>
+          <div>
+            <label for="partner">Partner (if doubles)</label>
+            <input type="text" id="partner" name="partner">
+          </div>
+          <div>
+            <label for="category">Category</label>
+            <select id="category" name="category" required>
+              <option>Men's Singles</option>
+              <option>Women's Singles</option>
+              <option>Men's Doubles</option>
+              <option>Women's Doubles</option>
+              <option>Mixed Doubles</option>
+            </select>
+          </div>
+          <div style="flex: 0;">
+            <button type="submit">Add player</button>
+          </div>
+        </form>
+      <% } else { %>
+        <p class="empty-note" style="margin-top:14px;">Roster full (<%= maxPlayers %>/<%= maxPlayers %>). Remove a player above to add a different one.</p>
+      <% } %>
     </div>
   </div>
 
