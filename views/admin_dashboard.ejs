@@ -1,0 +1,188 @@
+<%- include('partials/header', { title: 'Management dashboard', user: user }) %>
+
+<div class="wrap">
+  <div class="admin-tabs">
+    <a href="#hostels">Hostels</a>
+    <a href="#players">Players</a>
+    <a href="#matches">Matches &amp; results</a>
+    <a href="#standings">Points table</a>
+    <a href="#users">Accounts</a>
+  </div>
+
+  <div class="section" id="hostels">
+    <div class="section-head"><div><div class="eyebrow">Setup</div><h2>Hostels</h2></div></div>
+    <div class="card">
+      <% if (hostels.length === 0) { %>
+        <p class="empty-note">No hostels yet — add one below, or reps can add their own at sign-up.</p>
+      <% } else { %>
+        <ul class="player-list">
+          <% hostels.forEach(h => { %>
+            <li>
+              <span><%= h.name %></span>
+              <form method="POST" action="/admin/hostels/<%= h.id %>/delete" onsubmit="return confirm('Delete this hostel and all its players/matches?')">
+                <button class="danger" type="submit">Delete</button>
+              </form>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+      <form class="inline-form" method="POST" action="/admin/hostels/add">
+        <div>
+          <label for="hname">New hostel name</label>
+          <input type="text" id="hname" name="name" required>
+        </div>
+        <div style="flex:0;"><button type="submit">Add hostel</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="section" id="players">
+    <div class="section-head"><div><div class="eyebrow">Rosters</div><h2>All players</h2></div></div>
+    <div class="grid-2">
+      <% playersByHostel.forEach(block => { %>
+        <div class="card hostel-block">
+          <h3><%= block.hostel.name %></h3>
+          <% if (block.players.length === 0) { %>
+            <p class="empty-note">No players submitted yet.</p>
+          <% } else { %>
+            <ul class="player-list">
+              <% block.players.forEach(p => { %>
+                <li>
+                  <span><%= p.name %><% if (p.partner) { %> &amp; <%= p.partner %><% } %></span>
+                  <span class="cat"><%= p.category %></span>
+                  <form method="POST" action="/admin/players/<%= p.id %>/delete" onsubmit="return confirm('Remove this player?')">
+                    <button class="danger" type="submit">Remove</button>
+                  </form>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="section" id="matches">
+    <div class="section-head"><div><div class="eyebrow">Fixtures</div><h2>Matches &amp; results</h2></div></div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="margin-top:0;">Schedule a match</h3>
+      <form class="inline-form" method="POST" action="/admin/matches/add">
+        <div>
+          <label for="round">Round</label>
+          <input type="text" id="round" name="round" placeholder="e.g. Round 1" required>
+        </div>
+        <div>
+          <label for="category">Category</label>
+          <select id="category" name="category">
+            <option>Men's Singles</option>
+            <option>Women's Singles</option>
+            <option>Men's Doubles</option>
+            <option>Women's Doubles</option>
+            <option>Mixed Doubles</option>
+          </select>
+        </div>
+        <div>
+          <label for="hostel1Id">Hostel A</label>
+          <select id="hostel1Id" name="hostel1Id" required>
+            <% hostels.forEach(h => { %><option value="<%= h.id %>"><%= h.name %></option><% }) %>
+          </select>
+        </div>
+        <div>
+          <label for="hostel2Id">Hostel B</label>
+          <select id="hostel2Id" name="hostel2Id" required>
+            <% hostels.forEach(h => { %><option value="<%= h.id %>"><%= h.name %></option><% }) %>
+          </select>
+        </div>
+        <div>
+          <label for="venue">Venue</label>
+          <input type="text" id="venue" name="venue" placeholder="Main court">
+        </div>
+        <div>
+          <label for="scheduledTime">Date &amp; time</label>
+          <input type="text" id="scheduledTime" name="scheduledTime" placeholder="e.g. Sat 6:00 PM">
+        </div>
+        <div style="flex:0;"><button type="submit">Schedule</button></div>
+      </form>
+    </div>
+
+    <% if (matches.length === 0) { %>
+      <p class="empty-note">No matches scheduled yet.</p>
+    <% } else { %>
+      <% matches.forEach(m => { %>
+        <div class="match-card">
+          <div class="side <%= m.winnerHostelId === m.hostel1Id ? 'winner' : '' %>"><%= m.hostel1Name %></div>
+          <div class="net"></div>
+          <div class="side <%= m.winnerHostelId === m.hostel2Id ? 'winner' : '' %>"><%= m.hostel2Name %></div>
+          <div class="meta">
+            <span><%= m.round %> · <%= m.category %><% if (m.venue) { %> · <%= m.venue %><% } %><% if (m.scheduledTime) { %> · <%= m.scheduledTime %><% } %></span>
+            <span>
+              <% if (m.status === 'completed') { %>
+                <span class="status-tag completed">Final: <%= m.score %></span>
+              <% } else { %>
+                <span class="status-tag scheduled">Scheduled</span>
+              <% } %>
+            </span>
+          </div>
+          <form class="inline-form" method="POST" action="/admin/matches/<%= m.id %>/result" style="grid-column:1/-1; margin-top:6px;">
+            <div>
+              <label>Score</label>
+              <input type="text" name="score" value="<%= m.score %>" placeholder="21-15, 21-18">
+            </div>
+            <div>
+              <label>Winner</label>
+              <select name="winnerHostelId">
+                <option value="">— not decided —</option>
+                <option value="<%= m.hostel1Id %>" <%= m.winnerHostelId === m.hostel1Id ? 'selected' : '' %>><%= m.hostel1Name %></option>
+                <option value="<%= m.hostel2Id %>" <%= m.winnerHostelId === m.hostel2Id ? 'selected' : '' %>><%= m.hostel2Name %></option>
+              </select>
+            </div>
+            <div style="flex:0;"><button type="submit">Save result</button></div>
+            <div style="flex:0;">
+              <button class="danger" type="submit" formaction="/admin/matches/<%= m.id %>/delete" onclick="return confirm('Delete this match?')">Delete</button>
+            </div>
+          </form>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+
+  <div class="section" id="standings">
+    <div class="section-head"><div><div class="eyebrow">Live</div><h2>Points table</h2></div></div>
+    <div class="card">
+      <table class="standings">
+        <thead>
+          <tr><th>#</th><th>Hostel</th><th class="num">P</th><th class="num">W</th><th class="num">L</th><th class="num">Pts</th></tr>
+        </thead>
+        <tbody>
+          <% standings.forEach((row, i) => { %>
+            <tr>
+              <td><%= i + 1 %></td>
+              <td><%= row.name %></td>
+              <td class="num"><%= row.played %></td>
+              <td class="num"><%= row.won %></td>
+              <td class="num"><%= row.lost %></td>
+              <td class="num"><%= row.points %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section" id="users">
+    <div class="section-head"><div><div class="eyebrow">Access</div><h2>Registered accounts</h2></div></div>
+    <div class="card">
+      <ul class="player-list">
+        <% users.forEach(u => { %>
+          <li>
+            <span><%= u.username %></span>
+            <span class="cat"><%= u.role %><% if (u.hostelId) { %> · <%= hostels.find(h => h.id === u.hostelId) ? hostels.find(h => h.id === u.hostelId).name : '' %><% } %></span>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

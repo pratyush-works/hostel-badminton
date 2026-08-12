@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Hostel Badminton' %></title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="/"><span class="dot"></span> Inter-Hostel Badminton</a>
+    <div class="topbar-right">
+      <% if (user) { %>
+        <span class="pill"><%= user.role %></span>
+        <span><%= user.username %></span>
+        <a href="/logout">Log out</a>
+      <% } %>
+    </div>
+  </div>

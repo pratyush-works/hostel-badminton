@@ -1,0 +1,133 @@
+<%- include('partials/header', { title: 'Rep dashboard', user: user }) %>
+
+<div class="wrap">
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Your squad</div>
+        <h1><%= myHostel ? myHostel.name : 'Your hostel' %></h1>
+      </div>
+    </div>
+
+    <div class="card">
+      <% if (myPlayers.length === 0) { %>
+        <p class="empty-note">No players added yet. Add your first one below.</p>
+      <% } else { %>
+        <ul class="player-list">
+          <% myPlayers.forEach(p => { %>
+            <li>
+              <span><%= p.name %><% if (p.partner) { %> &amp; <%= p.partner %><% } %></span>
+              <span class="cat"><%= p.category %></span>
+              <form method="POST" action="/rep/players/<%= p.id %>/delete" onsubmit="return confirm('Remove this player?')">
+                <button class="danger" type="submit">Remove</button>
+              </form>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+
+      <form class="inline-form" method="POST" action="/rep/players/add">
+        <div>
+          <label for="name">Player name</label>
+          <input type="text" id="name" name="name" required>
+        </div>
+        <div>
+          <label for="partner">Partner (if doubles)</label>
+          <input type="text" id="partner" name="partner">
+        </div>
+        <div>
+          <label for="category">Category</label>
+          <select id="category" name="category" required>
+            <option>Men's Singles</option>
+            <option>Women's Singles</option>
+            <option>Men's Doubles</option>
+            <option>Women's Doubles</option>
+            <option>Mixed Doubles</option>
+          </select>
+        </div>
+        <div style="flex: 0;">
+          <button type="submit">Add player</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div><div class="eyebrow">Scout the field</div><h2>All hostel squads</h2></div>
+    </div>
+    <div class="grid-2">
+      <% allPlayersByHostel.forEach(block => { %>
+        <div class="card hostel-block">
+          <h3><%= block.hostel.name %></h3>
+          <% if (block.players.length === 0) { %>
+            <p class="empty-note">No players submitted yet.</p>
+          <% } else { %>
+            <ul class="player-list">
+              <% block.players.forEach(p => { %>
+                <li>
+                  <span><%= p.name %><% if (p.partner) { %> &amp; <%= p.partner %><% } %></span>
+                  <span class="cat"><%= p.category %></span>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div><div class="eyebrow">Fixtures</div><h2>Match schedule</h2></div>
+    </div>
+    <% if (matches.length === 0) { %>
+      <p class="empty-note">Schedule hasn't been published yet.</p>
+    <% } else { %>
+      <% matches.forEach(m => { %>
+        <div class="match-card">
+          <div class="side <%= m.winnerHostelId === m.hostel1Id ? 'winner' : '' %>"><%= m.hostel1Name %></div>
+          <div class="net"></div>
+          <div class="side <%= m.winnerHostelId === m.hostel2Id ? 'winner' : '' %>"><%= m.hostel2Name %></div>
+          <div class="meta">
+            <span><%= m.round %> · <%= m.category %><% if (m.venue) { %> · <%= m.venue %><% } %><% if (m.scheduledTime) { %> · <%= m.scheduledTime %><% } %></span>
+            <span>
+              <% if (m.status === 'completed') { %>
+                <span class="status-tag completed">Final: <%= m.score %></span>
+              <% } else { %>
+                <span class="status-tag scheduled">Scheduled</span>
+              <% } %>
+            </span>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div><div class="eyebrow">Standings</div><h2>Points table</h2></div>
+    </div>
+    <div class="card">
+      <table class="standings">
+        <thead>
+          <tr><th>#</th><th>Hostel</th><th class="num">P</th><th class="num">W</th><th class="num">L</th><th class="num">Pts</th></tr>
+        </thead>
+        <tbody>
+          <% standings.forEach((row, i) => { %>
+            <tr>
+              <td><%= i + 1 %></td>
+              <td><%= row.name %></td>
+              <td class="num"><%= row.played %></td>
+              <td class="num"><%= row.won %></td>
+              <td class="num"><%= row.lost %></td>
+              <td class="num"><%= row.points %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

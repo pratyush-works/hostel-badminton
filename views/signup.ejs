@@ -1,0 +1,53 @@
+<%- include('partials/header', { title: 'Sign up', user: null }) %>
+
+<div class="auth-wrap">
+  <h1>Create an account</h1>
+  <p class="auth-sub">Hostel reps submit their squad. Management oversees everything.</p>
+
+  <% if (error) { %><div class="error-box"><%= error %></div><% } %>
+
+  <form method="POST" action="/signup" id="signupForm">
+    <label>Account type</label>
+    <div class="role-toggle">
+      <label><input type="radio" name="role" value="rep" checked onclick="toggleRole()"><span>Hostel rep</span></label>
+      <label><input type="radio" name="role" value="admin" onclick="toggleRole()"><span>Management</span></label>
+    </div>
+
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" required value="<%= formData.username || '' %>">
+
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required>
+
+    <div id="repFields">
+      <label for="hostelChoice">Your hostel</label>
+      <select id="hostelChoice" name="hostelChoice">
+        <option value="">— select if already listed —</option>
+        <% hostels.forEach(h => { %>
+          <option value="<%= h.id %>"><%= h.name %></option>
+        <% }) %>
+      </select>
+      <label for="newHostelName">Or add a new hostel</label>
+      <input type="text" id="newHostelName" name="newHostelName" placeholder="e.g. Ganga Hostel">
+    </div>
+
+    <div id="adminFields" style="display:none;">
+      <label for="adminCode">Management sign-up code</label>
+      <input type="text" id="adminCode" name="adminCode" placeholder="Given to you by the tournament organiser">
+    </div>
+
+    <button class="full" type="submit">Create account</button>
+  </form>
+
+  <div class="switch-link">Already have an account? <a href="/login">Log in</a></div>
+</div>
+
+<script>
+  function toggleRole() {
+    const isAdmin = document.querySelector('input[name=role]:checked').value === 'admin';
+    document.getElementById('repFields').style.display = isAdmin ? 'none' : 'block';
+    document.getElementById('adminFields').style.display = isAdmin ? 'block' : 'none';
+  }
+</script>
+
+<%- include('partials/footer') %>

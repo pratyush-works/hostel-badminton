@@ -1,0 +1,20 @@
+{
+  "hostels": [],
+  "users": [
+    {
+      "id": 1,
+      "username": "PT@VINDI",
+      "passwordHash": "$2a$10$zHn5NMP1fDI.N6VW7NjUKOnQ5Q1cRFqT7R/V7gTB33Id2PryrLSMy",
+      "role": "admin",
+      "hostelId": null
+    }
+  ],
+  "players": [],
+  "matches": [],
+  "nextId": {
+    "hostel": 1,
+    "user": 2,
+    "player": 1,
+    "match": 1
+  }
+}
